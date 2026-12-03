@@ -209,10 +209,10 @@ const instructions2 = `Déroulement d'un essai :
   2. la figure est flashée, puis remplacée par un motif brouillé ;
   3. répondez avec le clavier :
 
-        touche %s  =  CONTINUE (une seule forme)
-        touche %s  =  DISCONTINUE (deux formes)
+        à GAUCHE, touche %s  =  CONTINUE (une seule forme)
+        à DROITE, touche %s  =  DISCONTINUE (deux formes)
 
-Gardez vos index posés sur les touches F et J pendant toute l'expérience.
+Gardez l'index gauche sur F et l'index droit sur J pendant toute l'expérience.
 
 Pour commencer, %d essais d'entraînement.
 
@@ -234,7 +234,7 @@ Rappel :   %s = CONTINUE     %s = DISCONTINUE
 
 Appuyez sur ESPACE pour reprendre.`
 
-const promptText = "CONTINUE ou DISCONTINUE ?\n\n%s = continue          %s = discontinue"
+const promptText = "CONTINUE ou DISCONTINUE ?\n\n%s = continue                    %s = discontinue"
 
 // ── Programme principal ──────────────────────────────────────────────────────
 
@@ -253,11 +253,10 @@ func main() {
 	sessionSeed := rand.Uint64() >> 11
 	rng := rand.New(rand.NewPCG(sessionSeed, 0x51A7E))
 
-	// Correspondance touches/réponses, contrebalancée entre participants.
+	// Correspondance touches/réponses, fixe pour tous les participants :
+	// F (main gauche) = continue, J (main droite) = discontinue, dans le même
+	// ordre gauche/droite que sur les écrans de consigne et de réponse.
 	contKey, discKey := control.K_F, control.K_J
-	if design.CoinFlip(0.5) {
-		contKey, discKey = control.K_J, control.K_F
-	}
 	contName, discName := contKey.KeyName(), discKey.KeyName()
 	mapping := fmt.Sprintf("%s=continue;%s=discontinue", contName, discName)
 	respKeys := []control.Keycode{contKey, discKey}

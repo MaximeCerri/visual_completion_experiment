@@ -12,8 +12,8 @@ Deux fragments d'une forme dépassent de part et d'autre d'un rectangle bleu
 (l'occulteur). La figure est flashée environ 150 ms, puis masquée par un motif
 brouillé. Le participant répond avec le clavier si les deux fragments forment
 **une forme continue** qui passe derrière le rectangle, ou **deux formes
-distinctes** (touches F et J, attribution tirée au hasard pour chaque
-participant).
+distinctes** (touche F, à gauche = continue ; touche J, à droite =
+discontinue, identique pour tous les participants).
 
 Plan intra-sujet 2 × 2, 24 répétitions par condition (96 essais), précédé de
 8 essais d'entraînement :

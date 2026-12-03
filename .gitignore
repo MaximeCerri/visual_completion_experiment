@@ -8,3 +8,6 @@ apercu/
 donnees/
 goxpy_data/
 *.zip
+
+# Analyse : données, résultats et notebook (hors dépôt)
+analysis/
