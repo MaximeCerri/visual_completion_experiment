@@ -1,0 +1,61 @@
+# Construit l'expérience pour le navigateur (WebAssembly) et la publie sur
+# GitHub Pages à chaque push. Le lien à envoyer aux participants est alors
+# https://<utilisateur>.github.io/<dépôt>/
+#
+# À activer une fois : Settings > Pages > Build and deployment > Source :
+# « GitHub Actions ».
+name: Publier l'expérience sur GitHub Pages
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - "**.md"
+      - "apps_script/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Une seule publication à la fois ; une plus récente annule la précédente.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Tests des stimuli
+        run: go test ./...
+
+      # wasmsdl (déclaré comme outil dans go.mod) vient de la version de
+      # go-sdl3 adaptée au navigateur par goxpyriment (ligne replace de
+      # go.mod). Il compile l'expérience en WebAssembly et rassemble
+      # index.html, main.wasm, wasm_exec.js, sdl.js et sdl.wasm dans dist/.
+      - name: Paquet WebAssembly
+        run: go tool wasmsdl build -html web/index.html -out dist .
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

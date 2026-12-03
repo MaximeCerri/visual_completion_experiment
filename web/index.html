@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Perception de formes</title>
+		<link rel="icon" href="data:," />
+		<style>
+			:root {
+				--bg: #202020; /* = fond de l'expérience (gris 32) */
+				--panel: #2a2a2a;
+				--fg: #ececec;
+				--muted: #a8a8a8;
+				--accent: #6c9cf0;
+				--border: #3c3c3c;
+				--warn-bg: #2e2717;
+				--warn-fg: #ffd48a;
+			}
+			html,
+			body {
+				margin: 0;
+				min-height: 100%;
+				background: var(--bg);
+				color: var(--fg);
+				font-family:
+					system-ui,
+					-apple-system,
+					"Segoe UI",
+					Roboto,
+					sans-serif;
+			}
+			body {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 100vh;
+			}
+
+			.card {
+				box-sizing: border-box;
+				max-width: 44rem;
+				margin: 2rem 1rem;
+				padding: 2rem 2.5rem;
+				background: var(--panel);
+				border: 1px solid var(--border);
+				border-radius: 10px;
+				line-height: 1.5;
+			}
+			.card h1 {
+				margin: 0 0 0.25rem;
+				font-size: 1.7rem;
+			}
+			.card h2 {
+				font-size: 1.05rem;
+				margin: 1.6rem 0 0.5rem;
+			}
+			.lead {
+				margin: 0 0 1rem;
+				color: var(--muted);
+			}
+			.card ul {
+				margin: 0.4rem 0;
+				padding-left: 1.2rem;
+			}
+			.card li {
+				margin: 0.3rem 0;
+			}
+			.small {
+				font-size: 0.9rem;
+				color: var(--muted);
+			}
+
+			fieldset {
+				border: 0;
+				margin: 1rem 0;
+				padding: 0;
+			}
+			legend {
+				font-weight: 600;
+				margin-bottom: 0.35rem;
+			}
+			.choices {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.4rem 0.6rem;
+			}
+			.choices label {
+				padding: 0.35rem 0.7rem;
+				border: 1px solid var(--border);
+				border-radius: 6px;
+				cursor: pointer;
+			}
+			.choices input {
+				margin-right: 0.35rem;
+			}
+			.consent label {
+				display: flex;
+				gap: 0.6rem;
+				align-items: flex-start;
+				margin: 0.6rem 0;
+				cursor: pointer;
+			}
+			.consent input {
+				margin-top: 0.3rem;
+			}
+
+			button {
+				margin-top: 1rem;
+				padding: 0.7rem 1.6rem;
+				font: inherit;
+				font-weight: 600;
+				color: #0b1424;
+				background: var(--accent);
+				border: 0;
+				border-radius: 6px;
+				cursor: pointer;
+			}
+			button:disabled {
+				background: #3c4652;
+				color: var(--muted);
+				cursor: default;
+			}
+			#status {
+				margin-top: 0.8rem;
+				min-height: 1.2em;
+				font-size: 0.9rem;
+				color: var(--muted);
+			}
+			#status.error {
+				color: #ff8a8a;
+			}
+			.warn {
+				margin: 1rem 0;
+				padding: 0.6rem 0.8rem;
+				color: var(--warn-fg);
+				background: var(--warn-bg);
+				border: 1px solid #4a3d1c;
+				border-radius: 6px;
+			}
+			.warn[hidden] {
+				display: none;
+			}
+
+			/* SDL prend la taille de sa fenêtre dans la boîte CSS du canevas : le
+         canevas doit donc être mis en page (pas display:none) quand le
+         programme Go crée sa fenêtre. Il reste invisible jusqu'au départ. */
+			#canvas {
+				display: block;
+				outline: none;
+			}
+			body:not(.running) #canvas {
+				position: absolute;
+				visibility: hidden;
+			}
+			body.running #launcher,
+			body.done #launcher {
+				display: none;
+			}
+			body.running {
+				overflow: hidden;
+			}
+			/* Écran trop petit : le canevas (1024×768) est réduit d'un bloc, sans
+         déformation, une fois que SDL l'a créé (voir fitCanvas). */
+			body.running #canvas {
+				transform: scale(var(--fit, 1));
+			}
+			body.done #canvas {
+				display: none;
+			}
+			#end {
+				display: none;
+			}
+			body.done #end {
+				display: block;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="launcher" class="card">
+			<h1>Perception de formes</h1>
+			<p class="lead">
+				Une courte expérience de perception visuelle : environ 5 minutes.
+			</p>
+
+			<p>
+				Des figures vont apparaître très brièvement à l'écran. Pour chacune,
+				vous indiquerez avec le clavier si ce que vous avez vu forme une seule
+				forme continue ou deux formes distinctes. Les consignes détaillées
+				suivront.
+			</p>
+
+			<div id="device-warning" class="warn" hidden>
+				Cette expérience nécessite un
+				<strong>ordinateur avec un clavier</strong> : elle ne fonctionne pas sur
+				téléphone ni sur tablette.
+			</div>
+
+			<h2>Avant de commencer</h2>
+			<ul>
+				<li>Utilisez un ordinateur avec un clavier, dans un endroit calme.</li>
+				<li>
+					Asseyez-vous à environ 50&nbsp;cm de l'écran et agrandissez la fenêtre
+					du navigateur.
+				</li>
+				<li>
+					Restez sur cet onglet jusqu'à la fin : changer d'onglet perturbe
+					l'affichage.
+				</li>
+				<li>
+					Vous pouvez arrêter à tout moment avec la touche <kbd>Échap</kbd> ;
+					les réponses déjà données seront tout de même envoyées.
+				</li>
+			</ul>
+
+			<h2>Vos données</h2>
+			<p class="small">
+				La participation est anonyme : aucun nom ni adresse e-mail n'est
+				demandé. Votre session est identifiée par un code tiré au hasard (<span
+					id="code-display"
+					>…</span
+				>). Sont enregistrés : vos réponses et vos temps de réponse, les trois
+				informations ci-dessous, et des informations techniques sur l'affichage
+				(taille de la fenêtre, fréquence de l'écran). Les données sont utilisées
+				uniquement à des fins de recherche et d'enseignement.
+			</p>
+
+			<form id="form" onsubmit="return false;">
+				<fieldset>
+					<legend>Votre âge</legend>
+					<div class="choices">
+						<label
+							><input type="radio" name="age" value="18-21" />18–21 ans</label
+						>
+						<label
+							><input type="radio" name="age" value="22-25" />22–25 ans</label
+						>
+						<label
+							><input type="radio" name="age" value="26-35" />26–35 ans</label
+						>
+						<label
+							><input type="radio" name="age" value="36-50" />36–50 ans</label
+						>
+						<label
+							><input type="radio" name="age" value="51_plus" />51 ans et
+							plus</label
+						>
+					</div>
+				</fieldset>
+				<fieldset>
+					<legend>Votre vision</legend>
+					<div class="choices">
+						<label
+							><input
+								type="radio"
+								name="vision"
+								value="normale"
+							/>Normale</label
+						>
+						<label
+							><input type="radio" name="vision" value="corrigee" />Corrigée
+							(lunettes ou lentilles portées en ce moment)</label
+						>
+						<label
+							><input type="radio" name="vision" value="autre" />Trouble visuel
+							non corrigé</label
+						>
+					</div>
+				</fieldset>
+				<fieldset>
+					<legend>Vous utilisez</legend>
+					<div class="choices">
+						<label
+							><input type="radio" name="appareil" value="portable" />Un
+							ordinateur portable</label
+						>
+						<label
+							><input type="radio" name="appareil" value="fixe" />Un ordinateur
+							de bureau</label
+						>
+						<label
+							><input type="radio" name="appareil" value="autre" />Autre</label
+						>
+					</div>
+				</fieldset>
+
+				<div class="consent">
+					<label
+						><input type="checkbox" id="consent-age" />
+						<span
+							>J'ai 18 ans ou plus, j'ai lu les informations ci-dessus et
+							j'accepte de participer.</span
+						></label
+					>
+					<label
+						><input type="checkbox" id="consent-flash" />
+						<span
+							>Je ne suis pas sujet·te à l'épilepsie photosensible (l'expérience
+							comporte des flashs brefs).</span
+						></label
+					>
+				</div>
+
+				<button id="start" disabled>Chargement…</button>
+				<div id="status">Chargement de l'expérience…</div>
+			</form>
+		</div>
+
+		<div id="end" class="card">
+			<h1 id="end-title">Envoi de vos réponses…</h1>
+			<p id="end-message">Merci de ne pas fermer cette page.</p>
+			<div id="debrief" hidden>
+				<h2>À propos de cette expérience</h2>
+				<p class="small">
+					Quand un objet est en partie caché, notre système visuel « complète »
+					la partie invisible : on voit un seul objet derrière l'obstacle. Cette
+					expérience mesure ce qui pèse le plus dans cette décision :
+					l'alignement des bords des deux morceaux visibles, ou la ressemblance
+					de leurs surfaces (luminosité ou texture). Selon les essais, les bords
+					étaient alignés ou décalés, et les surfaces identiques ou différentes.
+				</p>
+			</div>
+		</div>
+
+		<canvas
+			id="canvas"
+			tabindex="0"
+			oncontextmenu="event.preventDefault()"
+		></canvas>
+
+		<script>
+			// ── À configurer ───────────────────────────────────────────────────────
+			// Adresse du script Google Apps Script déployé en « Application Web »
+			// (voir README.md). Vide = mode test : à la fin, les données sont
+			// téléchargées en .zip au lieu d'être envoyées.
+			const URL_SCRIPT =
+				"https://script.google.com/macros/s/AKfycby72B4Bi3CDKmdp7tz1KdLHffDmGTua8XZecBuVTfCgjGhT9Hnh0khDdsa7HCOT1gnj_g/exec";
+			// Jeton facultatif : doit être identique à JETON dans apps_script/Code.gs.
+			const JETON = "";
+			// Contact indiqué aux participants si l'envoi échoue (facultatif).
+			const CONTACT = "";
+			// ───────────────────────────────────────────────────────────────────────
+
+			const canvasElement = document.getElementById("canvas");
+			const startButton = document.getElementById("start");
+			const statusLine = document.getElementById("status");
+			const form = document.getElementById("form");
+
+			function setStatus(text, isError) {
+				statusLine.textContent = text;
+				statusLine.classList.toggle("error", !!isError);
+			}
+
+			// Code de session anonyme : lettres et chiffres seulement (contrainte de
+			// goxpyriment). ?s=… dans l'adresse le remplace, pour les tests.
+			function nouveauCode() {
+				const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 signes, sans 0/O ni 1/I
+				const v = new Uint8Array(6);
+				crypto.getRandomValues(v);
+				return (
+					"P" + Array.from(v, (x) => alphabet[x % alphabet.length]).join("")
+				);
+			}
+			const code =
+				new URLSearchParams(location.search).get("s") || nouveauCode();
+			document.getElementById("code-display").textContent = code;
+
+			// Téléphone ou tablette : prévenir (pas de clavier).
+			const touchOnly =
+				matchMedia("(pointer: coarse)").matches &&
+				!matchMedia("(pointer: fine)").matches;
+			if (touchOnly || Math.min(screen.width, screen.height) < 600) {
+				document.getElementById("device-warning").hidden = false;
+			}
+
+			canvasElement.addEventListener(
+				"webglcontextlost",
+				(e) => {
+					e.preventDefault();
+					setStatus(
+						"L'affichage a été interrompu. Rechargez la page pour recommencer.",
+						true,
+					);
+				},
+				false,
+			);
+
+			// Module Emscripten qui héberge SDL3 (MODULARIZE=0 : sdl.js se configure
+			// à partir de cette variable globale).
+			var Module = {
+				print(...args) {
+					console.log(...args);
+				},
+				printErr(...args) {
+					console.error(...args);
+				},
+				canvas: canvasElement,
+				onRuntimeInitialized() {
+					sdlReady = true;
+					updateStart();
+				},
+			};
+
+			let sdlReady = false;
+			let goReady = false;
+
+			function value(name) {
+				const checked = form.querySelector(`input[name="${name}"]:checked`);
+				return checked ? checked.value : "";
+			}
+			function formComplete() {
+				return (
+					value("age") &&
+					value("vision") &&
+					value("appareil") &&
+					document.getElementById("consent-age").checked &&
+					document.getElementById("consent-flash").checked
+				);
+			}
+			function updateStart() {
+				if (!sdlReady || !goReady) return;
+				startButton.textContent = "Commencer l'expérience";
+				startButton.disabled = !formComplete();
+				setStatus(
+					formComplete()
+						? "Prêt."
+						: "Répondez aux trois questions et cochez les deux cases pour commencer.",
+				);
+			}
+			form.addEventListener("change", updateStart);
+		</script>
+
+		<script src="sdl.js"></script>
+		<script src="wasm_exec.js"></script>
+		<script>
+			if (!WebAssembly.instantiateStreaming) {
+				WebAssembly.instantiateStreaming = async (resp, importObject) => {
+					const source = await (await resp).arrayBuffer();
+					return await WebAssembly.instantiate(source, importObject);
+				};
+			}
+
+			const go = new Go();
+			let goInstance = null;
+
+			WebAssembly.instantiateStreaming(fetch("main.wasm"), go.importObject)
+				.then((result) => {
+					goInstance = result.instance;
+					goReady = true;
+					updateStart();
+				})
+				.catch((err) => {
+					console.error(err);
+					setStatus(
+						"Impossible de charger l'expérience (" +
+							err +
+							"). Essayez un autre navigateur (Chrome, Firefox, Edge).",
+						true,
+					);
+				});
+
+			startButton.addEventListener("click", () => {
+				if (!formComplete()) return;
+				startButton.disabled = true;
+
+				// goxpyriment lit ses options dans l'adresse de la page au démarrage :
+				// le code de session devient -s, les réponses -age, -vision et
+				// -appareil (déclarées dans main.go). Les autres paramètres de
+				// l'adresse (?reps=1 pour un essai rapide, par exemple) sont gardés.
+				const params = new URLSearchParams(location.search);
+				params.set("s", code);
+				params.set("age", value("age"));
+				params.set("vision", value("vision"));
+				params.set("appareil", value("appareil"));
+				history.replaceState(
+					null,
+					"",
+					location.pathname + "?" + params.toString(),
+				);
+
+				// Mettre le canevas en page et lui donner le focus : SDL prend sa
+				// taille dans la boîte CSS, et le clavier n'arrive qu'au canevas actif.
+				document.body.classList.add("running");
+				canvasElement.focus();
+				void canvasElement.offsetWidth;
+
+				// Lancer Go dans une nouvelle tâche, pas dans ce gestionnaire de clic :
+				// le programme bloque sa goroutine principale toute la session, et ne
+				// peut rendre la main au navigateur que hors de la pile d'un autre rappel.
+				setTimeout(() => {
+					go.run(goInstance).then(finDuProgramme, finDuProgramme);
+				}, 0);
+			});
+
+			// Garder le clavier sur le canevas si le participant clique à côté.
+			document.addEventListener("mousedown", () => {
+				if (document.body.classList.contains("running")) canvasElement.focus();
+			});
+
+			// Réduire le canevas si la fenêtre est trop petite pour l'afficher en
+			// entier (après la création de la fenêtre SDL, sans changer sa taille).
+			function fitCanvas() {
+				if (!document.body.classList.contains("running")) return;
+				const w = canvasElement.width || canvasElement.clientWidth;
+				const h = canvasElement.height || canvasElement.clientHeight;
+				if (!w || !h) return;
+				const fit = Math.min(1, window.innerWidth / w, window.innerHeight / h);
+				document.documentElement.style.setProperty("--fit", fit.toFixed(4));
+			}
+			window.addEventListener("resize", fitCanvas);
+			setInterval(fitCanvas, 500);
+
+			// ── Écran de fin et envoi des données ──────────────────────────────────
+
+			let endShown = false;
+			function showEnd(title, message, debrief) {
+				endShown = true;
+				document.body.classList.remove("running");
+				document.body.classList.add("done");
+				document.getElementById("end-title").textContent = title;
+				document.getElementById("end-message").textContent = message;
+				document.getElementById("debrief").hidden = !debrief;
+			}
+
+			const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+			// Appelée par le programme Go à la fin de la session (upload_js.go), avec
+			// le CSV et le fichier d'information de goxpyriment. Renvoie true si le
+			// serveur a confirmé la réception ; sinon goxpyriment fait télécharger
+			// les données en .zip.
+			window.hssEnvoyerResultats = async function (
+				session,
+				csv,
+				info,
+				complet,
+			) {
+				showEnd(
+					"Envoi de vos réponses…",
+					"Merci de ne pas fermer cette page.",
+					false,
+				);
+				const remerciement = complet
+					? "Merci pour votre participation !"
+					: "Vous avez arrêté l'expérience avant la fin. Merci pour votre participation !";
+
+				if (!URL_SCRIPT) {
+					showEnd(
+						remerciement,
+						"Mode test (envoi non configuré) : vos réponses sont téléchargées dans un fichier .zip.",
+						complet,
+					);
+					return false;
+				}
+
+				const corps = JSON.stringify({
+					v: 1,
+					jeton: JETON,
+					session,
+					complet,
+					csv,
+					info,
+				});
+				for (const attente of [0, 1000, 2000, 4000]) {
+					if (attente) await pause(attente);
+					const ctrl = new AbortController();
+					const minuterie = setTimeout(() => ctrl.abort(), 15000);
+					try {
+						// text/plain : requête « simple », sans requête CORS préalable,
+						// ce qu'exige Google Apps Script.
+						const rep = await fetch(URL_SCRIPT, {
+							method: "POST",
+							body: corps,
+							headers: { "Content-Type": "text/plain;charset=utf-8" },
+							redirect: "follow",
+							signal: ctrl.signal,
+						});
+						if (!rep.ok) {
+							console.warn("envoi : HTTP", rep.status);
+							continue;
+						}
+						const reponse = await rep.json();
+						if (reponse.ok) {
+							showEnd(
+								remerciement,
+								"Vos réponses ont bien été enregistrées. Vous pouvez fermer cette page.",
+								complet,
+							);
+							return true;
+						}
+						console.warn("envoi refusé :", reponse);
+						break; // refus explicite du serveur : inutile de réessayer
+					} catch (e) {
+						console.warn("envoi :", e);
+					} finally {
+						clearTimeout(minuterie);
+					}
+				}
+				const qui = CONTACT || "la personne qui vous a transmis ce lien";
+				showEnd(
+					remerciement,
+					"L'envoi automatique de vos réponses a échoué. Votre navigateur va télécharger un " +
+						"fichier .zip qui les contient : merci de l'envoyer à " +
+						qui +
+						".",
+					complet,
+				);
+				return false;
+			};
+
+			// Le programme Go s'est terminé sans passer par l'envoi (erreur).
+			function finDuProgramme() {
+				if (!endShown) {
+					showEnd(
+						"L'expérience s'est arrêtée.",
+						"Une erreur est survenue. Rechargez la page pour recommencer, ou prévenez la personne qui vous a transmis ce lien.",
+						false,
+					);
+				}
+			}
+		</script>
+	</body>
+</html>

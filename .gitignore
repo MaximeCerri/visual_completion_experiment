@@ -1,0 +1,10 @@
+# Paquet WebAssembly construit localement (GitHub Actions le reconstruit)
+dist/
+
+# Images d'aperçu des stimuli (HSS_APERCU=apercu go test -run TestApercu)
+apercu/
+
+# Données des participants : à garder hors du dépôt public
+donnees/
+goxpy_data/
+*.zip
