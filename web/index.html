@@ -58,13 +58,6 @@
 				margin: 0 0 1rem;
 				color: var(--muted);
 			}
-			.card ul {
-				margin: 0.4rem 0;
-				padding-left: 1.2rem;
-			}
-			.card li {
-				margin: 0.3rem 0;
-			}
 			.small {
 				font-size: 0.9rem;
 				color: var(--muted);
@@ -195,23 +188,6 @@
 				téléphone ni sur tablette.
 			</div>
 
-			<h2>Avant de commencer</h2>
-			<ul>
-				<li>Utilisez un ordinateur avec un clavier, dans un endroit calme.</li>
-				<li>
-					Asseyez-vous à environ 50&nbsp;cm de l'écran et agrandissez la fenêtre
-					du navigateur.
-				</li>
-				<li>
-					Restez sur cet onglet jusqu'à la fin : changer d'onglet perturbe
-					l'affichage.
-				</li>
-				<li>
-					Vous pouvez arrêter à tout moment avec la touche <kbd>Échap</kbd> ;
-					les réponses déjà données seront tout de même envoyées.
-				</li>
-			</ul>
-
 			<h2>Vos données</h2>
 			<p class="small">
 				La participation est anonyme : aucun nom ni adresse e-mail n'est
@@ -263,22 +239,6 @@
 						<label
 							><input type="radio" name="vision" value="autre" />Trouble visuel
 							non corrigé</label
-						>
-					</div>
-				</fieldset>
-				<fieldset>
-					<legend>Vous utilisez</legend>
-					<div class="choices">
-						<label
-							><input type="radio" name="appareil" value="portable" />Un
-							ordinateur portable</label
-						>
-						<label
-							><input type="radio" name="appareil" value="fixe" />Un ordinateur
-							de bureau</label
-						>
-						<label
-							><input type="radio" name="appareil" value="autre" />Autre</label
 						>
 					</div>
 				</fieldset>
@@ -411,7 +371,6 @@
 				return (
 					value("age") &&
 					value("vision") &&
-					value("appareil") &&
 					document.getElementById("consent-age").checked &&
 					document.getElementById("consent-flash").checked
 				);
@@ -423,7 +382,7 @@
 				setStatus(
 					formComplete()
 						? "Prêt."
-						: "Répondez aux trois questions et cochez les deux cases pour commencer.",
+						: "Répondez aux deux questions et cochez les deux cases pour commencer.",
 				);
 			}
 			form.addEventListener("change", updateStart);
@@ -458,19 +417,61 @@
 					);
 				});
 
-			startButton.addEventListener("click", () => {
+			// Plein écran pour toute la page (le canevas reste centré sur le fond
+			// gris). Le navigateur ne l'accorde que pendant un clic : il est donc
+			// demandé dans le gestionnaire du bouton. S'il est refusé ou
+			// indisponible, l'expérience se déroule dans la fenêtre.
+			function pleinEcran() {
+				const page = document.documentElement;
+				if (!page.requestFullscreen || document.fullscreenElement) {
+					return Promise.resolve();
+				}
+				// On attend l'événement fullscreenchange, pas seulement la promesse :
+				// Chrome résout la promesse avant de déclencher l'événement, que SDL
+				// recevrait alors s'il avait déjà créé sa fenêtre. new Promise couvre
+				// aussi les navigateurs où requestFullscreen ne renvoie rien ou lève
+				// une exception. Au plus 2 s d'attente.
+				const change = new Promise((ok) =>
+					document.addEventListener("fullscreenchange", ok, { once: true }),
+				);
+				const demande = new Promise((ok) => ok(page.requestFullscreen()));
+				return Promise.race([
+					demande.then(
+						() => change,
+						(e) => console.warn("plein écran :", e),
+					),
+					pause(2000),
+				]);
+			}
+
+			// SDL quitte le plein écran en créant sa fenêtre : de son point de vue,
+			// elle n'est pas en plein écran, et il applique cet état à la page
+			// (emscripten_exit_fullscreen, dans sdl.js, appelle
+			// document.exitFullscreen). Pendant la session, cet appel est neutralisé ;
+			// la page quitte elle-même le plein écran à l'écran de fin (showEnd).
+			function bloquerSortiePleinEcran() {
+				document.exitFullscreen = () => Promise.resolve();
+			}
+			function quitterPleinEcran() {
+				delete document.exitFullscreen; // retour à la méthode du navigateur
+				if (document.fullscreenElement) {
+					document.exitFullscreen().catch(() => {});
+				}
+			}
+
+			startButton.addEventListener("click", async () => {
 				if (!formComplete()) return;
 				startButton.disabled = true;
+				const passage = pleinEcran(); // tout de suite : il faut être dans le clic
 
 				// goxpyriment lit ses options dans l'adresse de la page au démarrage :
-				// le code de session devient -s, les réponses -age, -vision et
-				// -appareil (déclarées dans main.go). Les autres paramètres de
+				// le code de session devient -s, les réponses -age et -vision
+				// (déclarées dans main.go). Les autres paramètres de
 				// l'adresse (?reps=1 pour un essai rapide, par exemple) sont gardés.
 				const params = new URLSearchParams(location.search);
 				params.set("s", code);
 				params.set("age", value("age"));
 				params.set("vision", value("vision"));
-				params.set("appareil", value("appareil"));
 				history.replaceState(
 					null,
 					"",
@@ -480,6 +481,13 @@
 				// Mettre le canevas en page et lui donner le focus : SDL prend sa
 				// taille dans la boîte CSS, et le clavier n'arrive qu'au canevas actif.
 				document.body.classList.add("running");
+
+				// Attendre la fin du passage en plein écran avant de lancer Go : SDL
+				// crée alors sa fenêtre dans la page déjà en plein écran (il ne voit
+				// pas l'événement de changement), et la fréquence de l'écran, mesurée
+				// au démarrage, ne l'est pas pendant l'animation de transition.
+				await passage;
+				bloquerSortiePleinEcran();
 				canvasElement.focus();
 				void canvasElement.offsetWidth;
 
@@ -516,6 +524,7 @@
 				endShown = true;
 				document.body.classList.remove("running");
 				document.body.classList.add("done");
+				quitterPleinEcran();
 				document.getElementById("end-title").textContent = title;
 				document.getElementById("end-message").textContent = message;
 				document.getElementById("debrief").hidden = !debrief;

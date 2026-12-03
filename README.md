@@ -18,11 +18,11 @@ participant).
 Plan intra-sujet 2 × 2 × 2, 12 répétitions par condition (96 essais), précédé
 de 8 essais d'entraînement :
 
-| Facteur    | Niveaux                                                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `bords`    | `relatables` : bords alignés de part et d'autre de l'occulteur ; `non_relatables` : mêmes fragments décalés verticalement |
-| `surface`  | `identique` / `differente` entre les deux fragments                                                                       |
-| `attribut` | `luminance` (gris clair / gris sombre) ; `texture` (rayures / points, même luminance moyenne)                             |
+| Facteur    | Niveaux                                                                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `bords`    | `relatables` : bords alignés de part et d'autre de l'occulteur ; `non_relatables` : mêmes fragments décalés verticalement de 10 à 50 px |
+| `surface`  | `identique` / `differente` entre les deux fragments                                                                                     |
+| `attribut` | `luminance` (gris clair / gris sombre) ; `texture` (rayures / points, même luminance moyenne)                                           |
 
 La forme des fragments change à chaque essai. Elle est tirée à partir d'une
 graine (`graine_forme`), avec la même distribution dans les deux conditions de
@@ -76,21 +76,21 @@ HSS_APERCU=apercu go test -run TestApercu
 
 Un fichier CSV par session, une ligne par essai :
 
-| Colonne                             | Contenu                                                                             |
-| ----------------------------------- | ----------------------------------------------------------------------------------- |
-| `subject_id`                        | Code de session anonyme (ex. `PK7Q2ZD`)                                             |
-| `phase`                             | `entrainement` ou `test`                                                            |
-| `essai`                             | Numéro d'ordre (entraînement compris)                                               |
-| `bords`, `surface`, `attribut`      | Condition (voir le tableau du plan)                                                 |
-| `surface_gauche`, `surface_droite`  | `claire`, `sombre`, `rayures` ou `points`                                           |
-| `decalage_px`                       | Décalage vertical du fragment droit par rapport au gauche (0 si relatables)         |
-| `graine_forme`                      | Graine de la forme : `newFigure(graine, relatable)` dans `stimulus.go` la redessine |
-| `touche`, `reponse`                 | Touche pressée et réponse : `continue` ou `discontinue`                             |
-| `tr_ms`                             | Temps de réponse depuis le début du flash (ms)                                      |
-| `images_flash`, `duree_flash_ms`    | Durée du flash en images d'écran, et durée **mesurée**                              |
-| `duree_masque_ms`, `duree_image_ms` | Durée mesurée du masque ; durée d'une image d'écran                                 |
-| `correspondance`                    | Attribution des touches pour ce participant                                         |
-| `age`, `vision`, `appareil`         | Réponses au questionnaire de la page de lancement                                   |
+| Colonne                             | Contenu                                                                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `subject_id`                        | Code de session anonyme (ex. `PK7Q2ZD`)                                                                                   |
+| `phase`                             | `entrainement` ou `test`                                                                                                  |
+| `essai`                             | Numéro d'ordre (entraînement compris)                                                                                     |
+| `bords`, `surface`, `attribut`      | Condition (voir le tableau du plan)                                                                                       |
+| `surface_gauche`, `surface_droite`  | `claire`, `sombre`, `rayures` ou `points`                                                                                 |
+| `decalage_px`                       | Décalage vertical (px) du fragment droit par rapport au gauche : 0 si relatables, sinon de ±10 à ±50 (sens tiré au hasard) |
+| `graine_forme`                      | Graine de la forme : `newFigure(graine, relatable)` dans `stimulus.go` la redessine                                       |
+| `touche`, `reponse`                 | Touche pressée et réponse : `continue` ou `discontinue`                                                                   |
+| `tr_ms`                             | Temps de réponse depuis le début du flash (ms)                                                                            |
+| `images_flash`, `duree_flash_ms`    | Durée du flash en images d'écran, et durée **mesurée**                                                                    |
+| `duree_masque_ms`, `duree_image_ms` | Durée mesurée du masque ; durée d'une image d'écran                                                                       |
+| `correspondance`                    | Attribution des touches pour ce participant                                                                               |
+| `age`, `vision`                     | Réponses au questionnaire de la page de lancement                                                                         |
 
 Le fichier `-info.txt` contient les paramètres de la session : fréquence de
 l'écran mesurée, taille de la fenêtre, durées du flash et du masque, graine de
@@ -114,6 +114,11 @@ Avant l'analyse, il est conseillé d'exclure :
 - **Taille.** L'expérience est dessinée dans un espace de 1024 × 768 pixels.
   Si la fenêtre est plus petite, l'ensemble est réduit sans déformation.
   La taille physique des stimuli varie donc d'un écran à l'autre.
+- **Plein écran.** La page passe en plein écran au clic sur « Commencer
+  l'expérience » (les navigateurs ne l'accordent qu'à la suite d'un clic) et en
+  sort à l'écran de fin. Si le navigateur refuse, l'expérience se déroule dans
+  la fenêtre. En plein écran, le navigateur garde `Échap` pour lui : une
+  première pression quitte le plein écran, une seconde arrête l'expérience.
 - **Touches pressées trop tôt.** `Keyboard.Clear()` de goxpyriment ne vide pas
   toujours la file d'événements de SDL3 : une touche pressée entre deux essais
   pouvait être prise pour la réponse de l'essai suivant (temps de réponse

@@ -24,7 +24,8 @@ func TestFigures(t *testing.T) {
 					t.Fatalf("graine %d (relatable=%v) : fragment invalide %v", seed, rel, frag)
 				}
 			}
-			if rel && f.shift != 0 || !rel && math.Abs(f.shift) < 33 {
+			s := math.Abs(f.shift)
+			if rel && f.shift != 0 || !rel && (s < minShift || s > maxShift || s != math.Round(s)) {
 				t.Fatalf("graine %d (relatable=%v) : décalage %.1f inattendu", seed, rel, f.shift)
 			}
 		}

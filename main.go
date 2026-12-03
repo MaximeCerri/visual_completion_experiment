@@ -76,7 +76,6 @@ var (
 	repsArg   = flag.Int("reps", 12, "Répétitions de chacune des 8 conditions dans le bloc principal")
 	ageArg    = flag.String("age", "", "Tranche d'âge (transmise par la page de lancement)")
 	visionArg = flag.String("vision", "", "Vision déclarée (transmise par la page de lancement)")
-	deviceArg = flag.String("appareil", "", "Type d'ordinateur (transmis par la page de lancement)")
 )
 
 // ── Plan expérimental ────────────────────────────────────────────────────────
@@ -278,7 +277,7 @@ func main() {
 		"surface_gauche", "surface_droite", "decalage_px", "graine_forme",
 		"touche", "reponse", "tr_ms",
 		"images_flash", "duree_flash_ms", "duree_masque_ms", "duree_image_ms",
-		"correspondance", "age", "vision", "appareil",
+		"correspondance", "age", "vision",
 	})
 
 	// Comptes des réponses « continue » par condition (résumé de fin).
@@ -303,7 +302,7 @@ func main() {
 		for _, line := range []string{
 			fmt.Sprintf("graine_session: %d", sessionSeed),
 			fmt.Sprintf("correspondance_touches: %s", mapping),
-			fmt.Sprintf("age: %s ; vision: %s ; appareil: %s", *ageArg, *visionArg, *deviceArg),
+			fmt.Sprintf("age: %s ; vision: %s", *ageArg, *visionArg),
 			fmt.Sprintf("duree_image_nominale_ms: %.3f", float64(exp.Screen.FrameDuration())/1e6),
 			fmt.Sprintf("duree_image_mesuree_ms: %.3f (mediane de %d images)", frameMS, frameSamples),
 			fmt.Sprintf("flash: %d ms demandees -> %d images (%.1f ms)", *stimMSArg, stimFrames, float64(stimFrames)*frameMS),
@@ -313,6 +312,7 @@ func main() {
 				len(practice), len(mainTrials), *repsArg, len(conditions)),
 			fmt.Sprintf("image: %dx%d px ; occulteur: %dx%d px ; espace logique %dx%d",
 				imgW, imgH, occluderW, occluderH, logicalW, logicalH),
+			fmt.Sprintf("decalage_non_relatables_px: %d-%d", minShift, maxShift),
 			fmt.Sprintf("gris: fond %d, uni clair %.0f, uni sombre %.0f, textures %.0f/%.0f",
 				bgGray, lumLight, lumDark, texDark, texLight),
 		} {
@@ -408,7 +408,7 @@ func main() {
 				t.left.String(), t.right.String(), int(math.Round(fig.shift)), t.seed,
 				key.KeyName(), response, rt,
 				stimFrames, ms(maskOnset-onset), ms(promptOnset-maskOnset), math.Round(frameMS*1000)/1000,
-				mapping, *ageArg, *visionArg, *deviceArg)
+				mapping, *ageArg, *visionArg)
 			fmt.Printf("%-12s %3d  %-14s %-10s %-9s %-7s/%-7s  flash=%.1f ms  %-11s tr=%d ms\n",
 				t.phase, trialNum, t.edges, t.surface, t.feature, t.left, t.right,
 				ms(maskOnset-onset), response, rt)

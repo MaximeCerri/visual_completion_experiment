@@ -28,6 +28,8 @@ const (
 
 	margin       = 10 // marge minimale entre un fragment et le bord de l'image
 	minThickness = 35 // épaisseur minimale d'un fragment au niveau du coude
+
+	minShift, maxShift = 10, 50 // décalage vertical des bords non relatables (px)
 )
 
 // Couleurs. Le fond de l'image doit être exactement celui de l'expérience
@@ -93,8 +95,8 @@ type figure struct {
 //     bas). Les bords sont colinéaires, donc relatables au sens de Kellman et
 //     Shipley (1991) ;
 //   - non relatable : les mêmes fragments, décalés verticalement l'un par
-//     rapport à l'autre (de 42 à 58 % de l'épaisseur de la forme). Les bords
-//     restent parallèles mais ne sont plus alignés : leurs prolongements ne se
+//     rapport à l'autre de 10 à 50 px (minShift, maxShift). Les bords restent
+//     parallèles mais ne sont plus alignés : leurs prolongements ne se
 //     rejoignent pas, ils ne sont pas relatables.
 //
 // Le tirage n'est accepté que si les deux versions sont valides : la
@@ -109,11 +111,13 @@ func newFigure(seed uint64, relatable bool) figure {
 		sB := (r.Float64()*2 - 1) * 0.3
 		left, okL := newFragment(r, -1, c0, h0, sT, sB)
 		right, okR := newFragment(r, +1, c0, h0, sT, sB)
-		// Décalage autour de la moitié de l'épaisseur : le bord haut d'un
-		// fragment est loin du bord haut de l'autre (≥ 42 % de h0), mais aussi
-		// de son bord bas (≥ 42 % de h0), si bien qu'aucune paire de bords ne
-		// se retrouve alignée par accident.
-		shift := (0.42 + r.Float64()*0.16) * h0
+		// Décalage de minShift à maxShift px, en pixels entiers (decalage_px,
+		// dans les données, est donc exactement le décalage dessiné), vers le
+		// haut ou vers le bas. Il reste inférieur à l'épaisseur de la forme au
+		// ras de l'occulteur (au moins 13 px d'écart sur les 3000 graines de
+		// TestFigures) : le bord haut d'un fragment n'est jamais aligné par
+		// accident avec le bord bas de l'autre.
+		shift := float64(minShift + r.IntN(maxShift-minShift+1))
 		if r.IntN(2) == 0 {
 			shift = -shift
 		}
@@ -213,8 +217,8 @@ func fallbackFigure(relatable bool) figure {
 	}
 	f := figure{left: bar(-1), right: bar(1), fallback: true}
 	if !relatable {
-		f.shift = 70
-		f.left, f.right = translate(f.left, -35), translate(f.right, 35)
+		f.shift = (minShift + maxShift) / 2
+		f.left, f.right = translate(f.left, -f.shift/2), translate(f.right, f.shift/2)
 	}
 	return f
 }
