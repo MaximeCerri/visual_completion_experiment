@@ -41,9 +41,6 @@ var (
 
 // Niveaux de gris des surfaces.
 const (
-	lumLight = 220.0 // surface unie claire
-	lumDark  = 120.0 // surface unie sombre
-
 	// Les deux textures alternent les mêmes deux gris, moitié-moitié : leur
 	// luminance moyenne est la même (≈ 150), seule la texture diffère.
 	texLight = 205.0
@@ -54,18 +51,16 @@ const (
 	dotRadius    = 4.8  // π·r²/p² ≈ 0,50 : même proportion de clair que les rayures
 )
 
-// surface est l'attribut de surface d'un fragment.
+// surface est la texture d'un fragment.
 type surface int
 
 const (
-	surfClaire  surface = iota // unie, claire
-	surfSombre                 // unie, sombre
-	surfRayures                // rayures obliques
+	surfRayures surface = iota // rayures obliques
 	surfPoints                 // points
 )
 
 func (s surface) String() string {
-	return [...]string{"claire", "sombre", "rayures", "points"}[s]
+	return [...]string{"rayures", "points"}[s]
 }
 
 // ── Figures ──────────────────────────────────────────────────────────────────
@@ -277,10 +272,10 @@ func renderFigure(f figure, left, right surface) *image.RGBA {
 
 // renderMask dessine un masque de motifs (« pattern mask ») qui couvre toute
 // la zone du stimulus : un damier de carrés de gris aléatoires, recouvert de
-// polygones aléatoires unis, texturés ou de la couleur de l'occulteur. Il
-// contient les mêmes ingrédients que les figures (bords obliques, gris,
-// rayures, points), ce qui interrompt le traitement de la figure et empêche
-// une persistance rétinienne.
+// polygones aléatoires texturés ou de la couleur de l'occulteur. Il contient
+// les mêmes ingrédients que les figures (bords obliques, rayures, points), ce
+// qui interrompt le traitement de la figure et empêche une persistance
+// rétinienne.
 func renderMask(r *rand.Rand) *image.RGBA {
 	img := newImage()
 	const cell = 20
@@ -305,7 +300,7 @@ func renderMask(r *rand.Rand) *image.RGBA {
 		if r.IntN(6) == 0 {
 			paint(cov, img, func(int, int) color.RGBA { return occluderRGB })
 		} else {
-			paintSurface(img, cov, surface(r.IntN(4)))
+			paintSurface(img, cov, surface(r.IntN(2)))
 		}
 	}
 	return img
@@ -319,10 +314,7 @@ func renderMask(r *rand.Rand) *image.RGBA {
 // pixel (anticrénelage).
 func grayAt(s surface, px, py int) float64 {
 	x, y := float64(px)+0.5, float64(py)+0.5
-	switch s {
-	case surfSombre:
-		return lumDark
-	case surfRayures:
+	if s == surfRayures {
 		half := stripePeriod / 2
 		u := math.Mod((x+y)/math.Sqrt2, stripePeriod)
 		var d float64 // distance signée au bord de rayure le plus proche (> 0 dans le clair)
@@ -332,14 +324,12 @@ func grayAt(s surface, px, py int) float64 {
 			d = -math.Min(u-half, stripePeriod-u)
 		}
 		return texDark + (texLight-texDark)*clamp01(0.5+d)
-	case surfPoints:
-		cx := (math.Floor(x/dotPeriod) + 0.5) * dotPeriod
-		cy := (math.Floor(y/dotPeriod) + 0.5) * dotPeriod
-		d := math.Hypot(x-cx, y-cy)
-		return texDark + (texLight-texDark)*clamp01(dotRadius-d+0.5)
-	default:
-		return lumLight
 	}
+	// surfPoints
+	cx := (math.Floor(x/dotPeriod) + 0.5) * dotPeriod
+	cy := (math.Floor(y/dotPeriod) + 0.5) * dotPeriod
+	d := math.Hypot(x-cx, y-cy)
+	return texDark + (texLight-texDark)*clamp01(dotRadius-d+0.5)
 }
 
 // coverage est la couverture (0..1) d'un polygone sur une zone rectangulaire

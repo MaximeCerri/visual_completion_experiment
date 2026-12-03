@@ -15,15 +15,13 @@ brouillé. Le participant répond avec le clavier si les deux fragments forment
 distinctes** (touches F et J, attribution tirée au hasard pour chaque
 participant).
 
-Plan intra-sujet 2 × 2 × 2, 12 répétitions par condition (96 essais), précédé
-de 8 essais d'entraînement :
+Plan intra-sujet 2 × 2, 24 répétitions par condition (96 essais), précédé de
+8 essais d'entraînement :
 
-| Facteur    | Niveaux                                                                                                                                 |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `bords`    | `relatables` : bords alignés de part et d'autre de l'occulteur ; `non_relatables` : mêmes fragments décalés verticalement de 10 à 50 px |
-| `surface`  | `identique` / `differente` entre les deux fragments                                                                                     |
-| `attribut` | `luminance` (gris clair / gris sombre) ; `texture` (rayures / points, même luminance moyenne)                                           |
-
+| Facteur   | Niveaux                                                                                                                                 |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `bords`   | `relatables` : bords alignés de part et d'autre de l'occulteur ; `non_relatables` : mêmes fragments décalés verticalement de 10 à 50 px |
+| `surface` | texture `identique` / `differente` entre les deux fragments (rayures / points, même luminance moyenne)                                  |
 La forme des fragments change à chaque essai. Elle est tirée à partir d'une
 graine (`graine_forme`), avec la même distribution dans les deux conditions de
 bords. On peut donc redessiner la figure exacte d'un essai.
@@ -50,7 +48,7 @@ Il faut [Go](https://go.dev/dl/) 1.25 ou plus récent. Rien d'autre à installer
 SDL est inclus.
 
 ```bash
-go run . -w -s 1 -reps 1     # fenêtre 1024×768, participant 1, version courte (8 + 8 essais)
+go run . -w -s 1 -reps 2     # fenêtre 1024×768, participant 1, version courte (8 + 8 essais)
 go run . -w -s 1             # version complète
 ```
 
@@ -62,7 +60,7 @@ Voir la version navigateur, avec la page de lancement :
 go tool wasmsdl serve -html web/index.html .
 ```
 
-puis ouvrir <http://localhost:8080/?reps=1>. Tant que l'adresse du script
+puis ouvrir <http://localhost:8080/?reps=2>. Tant que l'adresse du script
 Google n'est pas renseignée (voir plus bas), la page est en **mode test** : à
 la fin, les données sont téléchargées dans un `.zip` au lieu d'être envoyées.
 
@@ -81,8 +79,8 @@ Un fichier CSV par session, une ligne par essai :
 | `subject_id`                        | Code de session anonyme (ex. `PK7Q2ZD`)                                                                                   |
 | `phase`                             | `entrainement` ou `test`                                                                                                  |
 | `essai`                             | Numéro d'ordre (entraînement compris)                                                                                     |
-| `bords`, `surface`, `attribut`      | Condition (voir le tableau du plan)                                                                                       |
-| `surface_gauche`, `surface_droite`  | `claire`, `sombre`, `rayures` ou `points`                                                                                 |
+| `bords`, `surface`                  | Condition (voir le tableau du plan)                                                                                       |
+| `surface_gauche`, `surface_droite`  | Texture du fragment : `rayures` ou `points`                                                                               |
 | `decalage_px`                       | Décalage vertical (px) du fragment droit par rapport au gauche : 0 si relatables, sinon de ±10 à ±50 (sens tiré au hasard) |
 | `graine_forme`                      | Graine de la forme : `newFigure(graine, relatable)` dans `stimulus.go` la redessine                                       |
 | `touche`, `reponse`                 | Touche pressée et réponse : `continue` ou `discontinue`                                                                   |

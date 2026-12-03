@@ -65,12 +65,13 @@ func TestTextureMeanLuminance(t *testing.T) {
 	t.Logf("luminance moyenne : rayures %.1f, points %.1f", stripes, dots)
 }
 
-// Le plan contient chaque condition reps fois, avec les surfaces attendues.
+// Le plan par défaut (24 répétitions des 4 conditions) donne 96 essais, avec
+// les textures attendues, équilibrées entre variantes.
 func TestDesign(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 2))
-	ts := buildTrials("test", 12, rng)
-	if len(ts) != 96 {
-		t.Fatalf("%d essais au lieu de 96", len(ts))
+	ts := buildTrials("test", 24, rng)
+	if len(conditions) != 4 || len(ts) != 96 {
+		t.Fatalf("%d conditions et %d essais au lieu de 4 et 96", len(conditions), len(ts))
 	}
 	count := map[condition]int{}
 	variants := map[string]int{}
@@ -80,23 +81,22 @@ func TestDesign(t *testing.T) {
 		if same != (tr.surface == "identique") {
 			t.Fatalf("surfaces %v/%v incohérentes avec %q", tr.left, tr.right, tr.surface)
 		}
-		isTex := tr.left == surfRayures || tr.left == surfPoints
-		if isTex != (tr.feature == "texture") {
-			t.Fatalf("surface %v incohérente avec l'attribut %q", tr.left, tr.feature)
-		}
 		variants[fmt.Sprint(tr.condition, tr.left)]++
 		if tr.seed >= 1<<53 {
 			t.Fatalf("graine %d trop grande", tr.seed)
 		}
 	}
 	for _, c := range conditions {
-		if count[c] != 12 {
-			t.Fatalf("condition %v : %d essais au lieu de 12", c, count[c])
+		if count[c] != 24 {
+			t.Fatalf("condition %v : %d essais au lieu de 24", c, count[c])
 		}
 	}
+	if len(variants) != 8 {
+		t.Fatalf("%d variantes au lieu de 8", len(variants))
+	}
 	for k, n := range variants {
-		if n != 6 {
-			t.Fatalf("variante %s : %d essais au lieu de 6", k, n)
+		if n != 12 {
+			t.Fatalf("variante %s : %d essais au lieu de 12", k, n)
 		}
 	}
 }
@@ -128,7 +128,7 @@ func TestApercu(t *testing.T) {
 			l, r := surfacesFor(c, v)
 			seed := uint64(100*i + v)
 			img := renderFigure(newFigure(seed, c.edges == "relatables"), l, r)
-			name := fmt.Sprintf("%s_%s_%s_%d.png", c.edges, c.surface, c.feature, v)
+			name := fmt.Sprintf("%s_%s_%d.png", c.edges, c.surface, v)
 			write(name, func(o *os.File) error { return png.Encode(o, img) })
 		}
 	}

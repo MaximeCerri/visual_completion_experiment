@@ -275,8 +275,8 @@
 					la partie invisible : on voit un seul objet derrière l'obstacle. Cette
 					expérience mesure ce qui pèse le plus dans cette décision :
 					l'alignement des bords des deux morceaux visibles, ou la ressemblance
-					de leurs surfaces (luminosité ou texture). Selon les essais, les bords
-					étaient alignés ou décalés, et les surfaces identiques ou différentes.
+					de leurs textures (rayures ou points). Selon les essais, les bords
+					étaient alignés ou décalés, et les textures identiques ou différentes.
 				</p>
 			</div>
 		</div>
@@ -467,7 +467,7 @@
 				// goxpyriment lit ses options dans l'adresse de la page au démarrage :
 				// le code de session devient -s, les réponses -age et -vision
 				// (déclarées dans main.go). Les autres paramètres de
-				// l'adresse (?reps=1 pour un essai rapide, par exemple) sont gardés.
+				// l'adresse (?reps=2 pour un essai rapide, par exemple) sont gardés.
 				const params = new URLSearchParams(location.search);
 				params.set("s", code);
 				params.set("age", value("age"));

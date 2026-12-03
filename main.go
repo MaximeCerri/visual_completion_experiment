@@ -6,12 +6,11 @@
 // passe derrière le rectangle (touche « continue ») ou deux formes distinctes
 // (touche « discontinue »).
 //
-// Plan factoriel intra-sujet 2 × 2 × 2 :
+// Plan factoriel intra-sujet 2 × 2 :
 //
-//   - bords :    relatables (alignés) / non relatables (décalés) ;
-//   - surface :  identique / différente pour les deux fragments ;
-//   - attribut : luminance (claire / sombre) / texture (rayures / points,
-//     à luminance moyenne égale).
+//   - bords :   relatables (alignés) / non relatables (décalés) ;
+//   - surface : texture identique / différente pour les deux fragments
+//     (rayures / points, à luminance moyenne égale).
 //
 // La forme des fragments change à chaque essai (graine notée dans les
 // données). Pour la question des contributions respectives des processus de
@@ -29,9 +28,9 @@
 // Lancement sur ordinateur (fenêtre 1024×768, participant 1) :
 //
 //	go run . -w -s 1
-//	go run . -w -s 1 -reps 1          # pilote court : 8 + 8 essais
+//	go run . -w -s 1 -reps 2          # pilote court : 8 + 8 essais
 //
-// Dans le navigateur, les options passent par l'adresse : ?s=1&reps=1.
+// Dans le navigateur, les options passent par l'adresse : ?s=1&reps=2.
 package main
 
 import (
@@ -73,7 +72,7 @@ const (
 
 var (
 	stimMSArg = flag.Int("stim", 150, "Durée du flash en ms (arrondie au nombre entier d'images le plus proche)")
-	repsArg   = flag.Int("reps", 12, "Répétitions de chacune des 8 conditions dans le bloc principal")
+	repsArg   = flag.Int("reps", 24, "Répétitions de chacune des 4 conditions dans le bloc principal")
 	ageArg    = flag.String("age", "", "Tranche d'âge (transmise par la page de lancement)")
 	visionArg = flag.String("vision", "", "Vision déclarée (transmise par la page de lancement)")
 )
@@ -83,17 +82,14 @@ var (
 type condition struct {
 	edges   string // "relatables" ou "non_relatables"
 	surface string // "identique" ou "differente"
-	feature string // "luminance" ou "texture"
 }
 
-// conditions : les 8 cellules du plan 2 × 2 × 2.
+// conditions : les 4 cellules du plan 2 × 2.
 var conditions = func() []condition {
 	var cs []condition
 	for _, e := range []string{"relatables", "non_relatables"} {
 		for _, s := range []string{"identique", "differente"} {
-			for _, f := range []string{"luminance", "texture"} {
-				cs = append(cs, condition{e, s, f})
-			}
+			cs = append(cs, condition{e, s})
 		}
 	}
 	return cs
@@ -107,13 +103,10 @@ type trial struct {
 }
 
 // surfacesFor renvoie les surfaces des fragments gauche et droit. variant
-// (0 ou 1) équilibre, au fil des répétitions, quelle surface est utilisée
-// (claire ou sombre, rayures ou points) et de quel côté elle se trouve.
+// (0 ou 1) équilibre, au fil des répétitions, quelle texture est utilisée
+// (rayures ou points) et de quel côté elle se trouve.
 func surfacesFor(c condition, variant int) (surface, surface) {
-	a, b := surfClaire, surfSombre
-	if c.feature == "texture" {
-		a, b = surfRayures, surfPoints
-	}
+	a, b := surfRayures, surfPoints
 	if variant == 1 {
 		a, b = b, a
 	}
@@ -123,7 +116,7 @@ func surfacesFor(c condition, variant int) (surface, surface) {
 	return a, b
 }
 
-// buildTrials croise les 8 conditions avec reps répétitions, dans un ordre
+// buildTrials croise les 4 conditions avec reps répétitions, dans un ordre
 // aléatoire. Les graines tiennent sur 53 bits, pour rester exactes une fois
 // lues comme nombres par R ou pandas.
 func buildTrials(phase string, reps int, rng *rand.Rand) []trial {
@@ -269,11 +262,11 @@ func main() {
 	mapping := fmt.Sprintf("%s=continue;%s=discontinue", contName, discName)
 	respKeys := []control.Keycode{contKey, discKey}
 
-	practice := buildTrials("entrainement", 1, rng)
+	practice := buildTrials("entrainement", 2, rng) // 8 essais
 	mainTrials := buildTrials("test", *repsArg, rng)
 
 	exp.AddDataVariableNames([]string{
-		"phase", "essai", "bords", "surface", "attribut",
+		"phase", "essai", "bords", "surface",
 		"surface_gauche", "surface_droite", "decalage_px", "graine_forme",
 		"touche", "reponse", "tr_ms",
 		"images_flash", "duree_flash_ms", "duree_masque_ms", "duree_image_ms",
@@ -313,8 +306,7 @@ func main() {
 			fmt.Sprintf("image: %dx%d px ; occulteur: %dx%d px ; espace logique %dx%d",
 				imgW, imgH, occluderW, occluderH, logicalW, logicalH),
 			fmt.Sprintf("decalage_non_relatables_px: %d-%d", minShift, maxShift),
-			fmt.Sprintf("gris: fond %d, uni clair %.0f, uni sombre %.0f, textures %.0f/%.0f",
-				bgGray, lumLight, lumDark, texDark, texLight),
+			fmt.Sprintf("gris: fond %d, textures %.0f/%.0f", bgGray, texDark, texLight),
 		} {
 			exp.Data.WriteComment(line)
 		}
@@ -361,7 +353,15 @@ func main() {
 			}
 
 			// Croix de fixation, de durée variable pour éviter l'anticipation.
-			if err := exp.ShowTimed(fixation, fixMinMS+rng.IntN(fixMaxMS-fixMinMS+1)); err != nil {
+			// Elle est comptée en images (ShowFrames) et non attendue avec un
+			// minuteur (ShowTimed) : le flash commence ainsi sur une image,
+			// comme le masque. Après une attente au minuteur, dans le
+			// navigateur, le début du flash était horodaté n'importe où dans
+			// l'image en cours (duree_flash_ms entre 135 et 150 ms au lieu de
+			// 150), et sa première image se confondait probablement avec la
+			// deuxième (8 images affichées au lieu de 9).
+			fixFrames := framesFor(fixMinMS+rng.IntN(fixMaxMS-fixMinMS+1), frameDur)
+			if _, err := exp.ShowFrames(fixation, fixFrames); err != nil {
 				return err
 			}
 
@@ -404,13 +404,13 @@ func main() {
 			rt := (int64(keyTS) - int64(onset)) / 1_000_000 // depuis le début du flash
 
 			trialNum++
-			exp.Data.Add(t.phase, trialNum, t.edges, t.surface, t.feature,
+			exp.Data.Add(t.phase, trialNum, t.edges, t.surface,
 				t.left.String(), t.right.String(), int(math.Round(fig.shift)), t.seed,
 				key.KeyName(), response, rt,
 				stimFrames, ms(maskOnset-onset), ms(promptOnset-maskOnset), math.Round(frameMS*1000)/1000,
 				mapping, *ageArg, *visionArg)
-			fmt.Printf("%-12s %3d  %-14s %-10s %-9s %-7s/%-7s  flash=%.1f ms  %-11s tr=%d ms\n",
-				t.phase, trialNum, t.edges, t.surface, t.feature, t.left, t.right,
+			fmt.Printf("%-12s %3d  %-14s %-10s %-7s/%-7s  flash=%.1f ms  %-11s tr=%d ms\n",
+				t.phase, trialNum, t.edges, t.surface, t.left, t.right,
 				ms(maskOnset-onset), response, rt)
 
 			if t.phase == "test" {
@@ -462,7 +462,7 @@ func main() {
 	exp.Data.WriteComment(fmt.Sprintf("session_complete: %t", completed))
 	for _, c := range conditions {
 		s := stats[c]
-		line := fmt.Sprintf("continue %-14s %-10s %-9s : %d/%d", c.edges, c.surface, c.feature, s.cont, s.n)
+		line := fmt.Sprintf("continue %-14s %-10s : %d/%d", c.edges, c.surface, s.cont, s.n)
 		exp.Data.WriteComment(line)
 		fmt.Println(line)
 	}
