@@ -401,7 +401,10 @@
 			const go = new Go();
 			let goInstance = null;
 
-			WebAssembly.instantiateStreaming(fetch("main.wasm"), go.importObject)
+			// cache: "no-cache" : le navigateur vérifie à chaque chargement que
+			// main.wasm n'a pas changé (sinon il garderait l'ancienne version de
+			// l'expérience après un redéploiement).
+			WebAssembly.instantiateStreaming(fetch("main.wasm", { cache: "no-cache" }), go.importObject)
 				.then((result) => {
 					goInstance = result.instance;
 					goReady = true;
