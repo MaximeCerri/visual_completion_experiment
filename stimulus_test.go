@@ -134,6 +134,22 @@ func TestApercu(t *testing.T) {
 	}
 	mask := renderMask(rand.New(rand.NewPCG(7, 7)))
 	write("masque.png", func(o *os.File) error { return png.Encode(o, mask) })
+	continu, discontinu := renderExemples()
+	write("exemple_continu.png", func(o *os.File) error { return png.Encode(o, continu) })
+	write("exemple_discontinu.png", func(o *os.File) error { return png.Encode(o, discontinu) })
+}
+
+// Les deux exemples de l'écran d'introduction viennent de la même paire de
+// fragments : seul le décalage vertical diffère.
+func TestExemples(t *testing.T) {
+	a, b := newFigure(exempleSeed, true), newFigure(exempleSeed, false)
+	if a.fallback || b.fallback || a.shift != 0 || b.shift == 0 {
+		t.Fatalf("graine d'exemple %d : continu %+v, discontinu %+v", exempleSeed, a.shift, b.shift)
+	}
+	c, d := renderExemples()
+	if c.Bounds() != d.Bounds() || c.Bounds().Dx() == 0 || c.Bounds().Dy() == 0 {
+		t.Fatalf("tailles des exemples : %v et %v", c.Bounds(), d.Bounds())
+	}
 }
 
 // Durée de fabrication d'un essai (figure + masque + PNG) : elle doit tenir

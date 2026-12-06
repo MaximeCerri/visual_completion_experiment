@@ -16,7 +16,7 @@ distinctes** (touche F, à gauche = continue ; touche J, à droite =
 discontinue, identique pour tous les participants).
 
 Plan intra-sujet 2 × 2, 24 répétitions par condition (96 essais), précédé de
-8 essais d'entraînement :
+8 essais d'entraînement. Avant ceux-ci, un écran montre deux exemples, une figure continue à gauche et une discontinue à droite : c'est une image fixe, sans limite de temps, qu'on passe avec ESPACE comme les consignes. Facteurs :
 
 | Facteur   | Niveaux                                                                                                                                 |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------- |

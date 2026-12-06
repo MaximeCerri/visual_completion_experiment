@@ -270,6 +270,66 @@ func renderFigure(f figure, left, right surface) *image.RGBA {
 	return img
 }
 
+// ── Exemples (écran d'introduction) ─────────────────────────────────────────
+
+const (
+	exempleSeed  = 3    // graine de la figure des exemples (sert aux deux versions)
+	exempleHalfW = 340  // demi-largeur gardée autour de la figure (px de scène)
+	exempleHalfH = 200  // demi-hauteur gardée (couvre l'occulteur)
+	exempleScale = 0.68 // réduction pour tenir deux exemples côte à côte
+)
+
+// renderExemples renvoie les deux exemples de l'écran d'introduction : la
+// même paire de fragments, bords alignés (continue) à gauche et décalés
+// (discontinue) à droite, avec la même texture sur les deux fragments.
+func renderExemples() (continu, discontinu *image.RGBA) {
+	continu = renderExemple(newFigure(exempleSeed, true))
+	discontinu = renderExemple(newFigure(exempleSeed, false))
+	return continu, discontinu
+}
+
+// renderExemple dessine une figure avec son occulteur, recadrée autour de la
+// figure puis réduite à exempleScale.
+func renderExemple(f figure) *image.RGBA {
+	full := renderFigure(f, surfRayures, surfRayures)
+	x0 := imgW/2 - exempleHalfW // rasterize place la scène à x + imgW/2, y vers le bas
+	y0 := imgH/2 - exempleHalfH
+	return reduce(full, image.Rect(x0, y0, x0+2*exempleHalfW, y0+2*exempleHalfH), exempleScale)
+}
+
+// reduce réduit la zone r de src au facteur f, en moyennant chaque bloc de
+// pixels source qui correspond à un pixel de sortie (filtre en boîte).
+func reduce(src *image.RGBA, r image.Rectangle, f float64) *image.RGBA {
+	w := int(math.Round(float64(r.Dx()) * f))
+	h := int(math.Round(float64(r.Dy()) * f))
+	dst := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		sy0 := r.Min.Y + int(math.Floor(float64(y)/f))
+		sy1 := min(r.Min.Y+int(math.Ceil(float64(y+1)/f)), r.Max.Y)
+		for x := 0; x < w; x++ {
+			sx0 := r.Min.X + int(math.Floor(float64(x)/f))
+			sx1 := min(r.Min.X+int(math.Ceil(float64(x+1)/f)), r.Max.X)
+			var sum [3]int
+			n := 0
+			for sy := sy0; sy < sy1; sy++ {
+				for sx := sx0; sx < sx1; sx++ {
+					i := src.PixOffset(sx, sy)
+					sum[0] += int(src.Pix[i+0])
+					sum[1] += int(src.Pix[i+1])
+					sum[2] += int(src.Pix[i+2])
+					n++
+				}
+			}
+			o := dst.PixOffset(x, y)
+			dst.Pix[o+0] = uint8((sum[0] + n/2) / n)
+			dst.Pix[o+1] = uint8((sum[1] + n/2) / n)
+			dst.Pix[o+2] = uint8((sum[2] + n/2) / n)
+			dst.Pix[o+3] = 255
+		}
+	}
+	return dst
+}
+
 // renderMask dessine un masque de motifs (« pattern mask ») qui couvre toute
 // la zone du stimulus : un damier de carrés de gris aléatoires, recouvert de
 // polygones aléatoires texturés ou de la couleur de l'occulteur. Il contient

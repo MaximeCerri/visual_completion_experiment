@@ -236,6 +236,55 @@ Appuyez sur ESPACE pour reprendre.`
 
 const promptText = "CONTINUE ou DISCONTINUE ?\n\n%s = continue                    %s = discontinue"
 
+// showExemples affiche les deux exemples, côte à côte : une figure continue à
+// gauche (touche de « continue »), une discontinue à droite. Image fixe, sans
+// temps limité : elle reste à l'écran jusqu'à ce que le participant appuie sur
+// ESPACE, comme pour une consigne.
+func showExemples(exp *control.Experiment, contName, discName string) error {
+	continu, discontinu := renderExemples()
+	pngContinu, err := encodePNG(continu)
+	if err != nil {
+		return fmt.Errorf("image d'exemple : %w", err)
+	}
+	pngDiscontinu, err := encodePNG(discontinu)
+	if err != nil {
+		return fmt.Errorf("image d'exemple : %w", err)
+	}
+
+	const dx, y = 240, 20 // centres des deux exemples (à gauche et à droite)
+	stims := []stimuli.VisualStimulus{
+		stimuli.NewTextBox("Exemples", 800, control.Point(0, 320), control.White),
+		stimuli.NewPictureFromMemory(pngContinu, -dx, y),
+		stimuli.NewPictureFromMemory(pngDiscontinu, dx, y),
+		stimuli.NewTextBox(fmt.Sprintf("CONTINUE (touche %s)\nune seule forme", contName), 440, control.Point(-dx, -190), control.White),
+		stimuli.NewTextBox(fmt.Sprintf("DISCONTINUE (touche %s)\ndeux formes distinctes", discName), 440, control.Point(dx, -190), control.White),
+		stimuli.NewTextBox("Appuyez sur ESPACE pour continuer.", 800, control.Point(0, -300), control.White),
+	}
+	if err := stimuli.PreloadAllVisual(exp.Screen, stims); err != nil {
+		return err
+	}
+	defer func() {
+		for _, s := range stims {
+			_ = s.Unload()
+		}
+	}()
+
+	// Même séquence que exp.Show (effacer, dessiner, afficher), avec plusieurs
+	// stimuli sur le même écran.
+	if err := exp.Screen.Clear(); err != nil {
+		return err
+	}
+	for _, s := range stims {
+		if err := s.Draw(exp.Screen); err != nil {
+			return err
+		}
+	}
+	if _, err := exp.Screen.FlipTS(); err != nil {
+		return err
+	}
+	return exp.Keyboard.WaitKey(control.K_SPACE)
+}
+
 // ── Programme principal ──────────────────────────────────────────────────────
 
 func main() {
@@ -423,6 +472,9 @@ func main() {
 
 		// ── Consignes et entraînement ──
 		if err := exp.ShowInstructions(instructions1); err != nil {
+			return err
+		}
+		if err := showExemples(exp, contName, discName); err != nil {
 			return err
 		}
 		if err := exp.ShowInstructions(fmt.Sprintf(instructions2, contName, discName, len(practice))); err != nil {
