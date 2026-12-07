@@ -2,6 +2,10 @@
 # GitHub Pages à chaque push. Le lien à envoyer aux participants est alors
 # https://<utilisateur>.github.io/<dépôt>/
 #
+# Le README (avec les résultats et les images de figures/) est publié à côté,
+# mis en page par Jekyll comme une page GitHub Pages classique :
+# https://<utilisateur>.github.io/<dépôt>/resultats/
+#
 # À activer une fois : Settings > Pages > Build and deployment > Source :
 # « GitHub Actions ».
 name: Publier l'expérience sur GitHub Pages
@@ -10,7 +14,6 @@ on:
   push:
     branches: [main, master]
     paths-ignore:
-      - "**.md"
       - "apps_script/**"
   workflow_dispatch:
 
@@ -44,7 +47,29 @@ jobs:
       - name: Paquet WebAssembly
         run: go tool wasmsdl build -html web/index.html -out dist .
 
-      - uses: actions/configure-pages@v5
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      # Page des résultats : le README devient la page d'accueil d'un petit
+      # site Jekyll (thème Cayman), servi sous resultats/. On ne lui donne que
+      # le README et figures/, pas le code.
+      - name: Préparer la page des résultats
+        run: |
+          mkdir -p _resultats
+          cp README.md _resultats/
+          cp -r figures _resultats/
+          cat > _resultats/_config.yml <<EOF
+          theme: jekyll-theme-cayman
+          title: "Complétion visuelle : bords et surfaces"
+          description: "Expérience en ligne : plan, résultats et code"
+          baseurl: "${{ steps.pages.outputs.base_path }}/resultats"
+          EOF
+
+      - name: Page des résultats (Jekyll)
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: _resultats
+          destination: dist/resultats
 
       - uses: actions/upload-pages-artifact@v3
         with:

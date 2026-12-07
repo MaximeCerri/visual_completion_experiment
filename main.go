@@ -20,8 +20,8 @@
 //   - Kellman, P. J., & Shipley, T. F. (1991). A theory of visual
 //     interpolation in object perception. Cognitive Psychology, 23, 141-221.
 //   - Yin, C., Kellman, P. J., & Shipley, T. F. (1997). Surface completion
-//     complements boundary interpolation in the perception of object unity.
-//     Perception, 26, 1459-1479.
+//     complements boundary interpolation in the visual integration of partly
+//     occluded objects. Perception, 26, 1459-1479.
 //   - Yin, C. (1998). A task-oriented taxonomy of visual completion.
 //     Behavioral and Brain Sciences, 21(6).
 //

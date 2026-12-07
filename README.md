@@ -2,126 +2,170 @@
 
 Expérience en ligne de perception visuelle, écrite avec
 [goxpyriment](https://chrplr.github.io/goxpyriment) (Go, compilé en
-WebAssembly pour le navigateur). Les participants ouvrent un lien, font
-l'expérience (environ 5 minutes) et les données arrivent dans votre Google
-Drive.
+WebAssembly pour le navigateur).
+
+- Faire l'expérience : <https://maximecerri.github.io/visual_completion_experiment/>
+- Code : <https://github.com/MaximeCerri/visual_completion_experiment>
 
 ## L'expérience
 
 Deux fragments d'une forme dépassent de part et d'autre d'un rectangle bleu
 (l'occulteur). La figure est flashée environ 150 ms, puis masquée par un motif
-brouillé. Le participant répond avec le clavier si les deux fragments forment
+brouillé afin de limiter la persistance rétinienne. Le participant répond avec le clavier si il pense avoir vu que les deux fragments forment
 **une forme continue** qui passe derrière le rectangle, ou **deux formes
-distinctes** (touche F, à gauche = continue ; touche J, à droite =
-discontinue, identique pour tous les participants).
+distinctes**.
 
-Plan intra-sujet 2 × 2, 24 répétitions par condition (96 essais), précédé de
-8 essais d'entraînement. Avant ceux-ci, un écran montre deux exemples, une figure continue à gauche et une discontinue à droite : c'est une image fixe, sans limite de temps, qu'on passe avec ESPACE comme les consignes. Facteurs :
+2 facteurs diférents sont modifiés au fil des figures : la texure de la surface et le décalage des bords. L'expérience cherche à déterminer l'influence de la texture sur la perception du décalage.
 
 | Facteur   | Niveaux                                                                                                                                 |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `bords`   | `relatables` : bords alignés de part et d'autre de l'occulteur ; `non_relatables` : mêmes fragments décalés verticalement de 10 à 50 px |
 | `surface` | texture `identique` / `differente` entre les deux fragments (rayures / points, même luminance moyenne)                                  |
+
 La forme des fragments change à chaque essai. Elle est tirée à partir d'une
 graine (`graine_forme`), avec la même distribution dans les deux conditions de
-bords. On peut donc redessiner la figure exacte d'un essai.
+bords.
 
-Cadre théorique : Kellman & Shipley (1991), _Cognitive Psychology_ 23 ;
-Yin, Kellman & Shipley (1997), _Perception_ 26 ; Yin (1998), « A task-oriented
-taxonomy of visual completion », _Behavioral and Brain Sciences_ 21(6).
+![Un exemple de figure par condition](figures/stimuli.png)
 
-## Fichiers
+_Un exemple de figure dans chacune des quatre conditions (avant le masque)._
 
-| Fichier                       | Rôle                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------ |
-| `main.go`                     | Déroulement : consignes, plan, essais, enregistrement des données              |
-| `stimulus.go`                 | Fabrication des figures (fragments, occulteur, textures) et des masques        |
-| `stimulus_test.go`            | Vérifications des stimuli et du plan ; images d'aperçu                         |
-| `upload_js.go`                | Dans le navigateur : transmet les données à la page pour l'envoi               |
-| `web/index.html`              | Page de lancement : informations, consentement, questions, écran de fin, envoi |
-| `apps_script/Code.gs`         | Script Google qui reçoit les données et les range dans Google Drive            |
-| `.github/workflows/pages.yml` | Construction et publication automatiques sur GitHub Pages                      |
+Le test comporte 24 répétitions par condition (96 essais), précédé de
+8 essais d'entraînement. Avant ceux-ci, un écran montre deux exemples, une figure continue à gauche et une discontinue à droite : c'est une image fixe, sans limite de temps.
 
-## Tester sur son ordinateur
+Hypothèse : la similarité et la dissimilarité des caractéristiques de surface influencent l'intégration visuelle et en particulier l'interpolation des bords.
 
-Il faut [Go](https://go.dev/dl/) 1.25 ou plus récent. Rien d'autre à installer :
-SDL est inclus.
+Nous nous attendons à obtenir, si l'hypothèse est vérifiée, des taux d'erreurs significativements inférieurs pour les cas où le rapport des surfaces coïncident avec le décalage des bords : si les bords sont alignés, moins d'erreurs lorsque les caractéristiques de surface sont identiques de part et d'autres du rectangle bleu et si les bords sont décalés, moins d'erreurs lorsque les caractéristiques de surface diffèrent.
 
-```bash
-go run . -w -s 1 -reps 2     # fenêtre 1024×768, participant 1, version courte (8 + 8 essais)
-go run . -w -s 1             # version complète
-```
+## Résultats
 
-Les données sont écrites dans `~/goxpy_data/`. `Échap` arrête l'expérience.
+### Participants et exclusions
 
-Voir la version navigateur, avec la page de lancement :
+19 participants (15 de 22 à 25 ans, 3 de 18 à 21 ans, 1 de 51 ans et plus ; vision normale pour 12,
+corrigée pour 7). Les sessions ont eu lieu sur
+l'ordinateur du participant, avec des écrans de 30 à 164 Hz.
 
-```bash
-go tool wasmsdl serve -html web/index.html .
-```
+- Les sessions arrêtées avant la fin de l'expérience ne sont pas pris en compte.
+- Seuls les essais pendant la phase de test à proprement parlé sont gardés.
+- Sur les 1 824 essais test, 12 sont exclus : 2 dont le flash s'écartait de
+  plus de 20 ms des 150 ms prévus, et 10 avec un temps de réponse de plus
+  de 5 s (participant sorti de la concentration du test par une distraction). Il reste **1 812 essais**. Aucune réponse n'est anticipée (< 150 ms).
 
-puis ouvrir <http://localhost:8080/?reps=2>. Tant que l'adresse du script
-Google n'est pas renseignée (voir plus bas), la page est en **mode test** : à
-la fin, les données sont téléchargées dans un `.zip` au lieu d'être envoyées.
+### Pourcentage global de réussite
 
-Vérifier les stimuli à l'œil (deux exemples par condition et un masque) :
+Un essai est considéré comme une réussite si le résultat indiqué par le participant (continue ou discontinue) coïncide avec le décalage des bords (respectivement aligné ou décalé avec un décalage >= 10 px). Nous pouvons donc calculer le pourcentage de réussite par session :
 
-```bash
-HSS_APERCU=apercu go test -run TestApercu
-```
+![Réponses correctes par session (désignée par leur identifiant anonymisé)](figures/pct_correct_par_session.png)
 
-## Les données
+_Réponses correctes par session (désignée par leur identifiant anonymisé)_
 
-Un fichier CSV par session, une ligne par essai :
+Pour chaque session, un test binomial exact unilatéral (H0 : p = 0,5 ; H1 : p > 0,5)
+compare le nombre de réponses correctes au hasard. Les sessions qui ne font pas
+significativement mieux que le hasard (p ≥ 0.05) sont exclues de toutes
+les analyses suivantes. La session P4HJSPW est donc exclue par ce test binomial.
 
-| Colonne                             | Contenu                                                                                                                   |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `subject_id`                        | Code de session anonyme (ex. `PK7Q2ZD`)                                                                                   |
-| `phase`                             | `entrainement` ou `test`                                                                                                  |
-| `essai`                             | Numéro d'ordre (entraînement compris)                                                                                     |
-| `bords`, `surface`                  | Condition (voir le tableau du plan)                                                                                       |
-| `surface_gauche`, `surface_droite`  | Texture du fragment : `rayures` ou `points`                                                                               |
-| `decalage_px`                       | Décalage vertical (px) du fragment droit par rapport au gauche : 0 si relatables, sinon de ±10 à ±50 (sens tiré au hasard) |
-| `graine_forme`                      | Graine de la forme : `newFigure(graine, relatable)` dans `stimulus.go` la redessine                                       |
-| `touche`, `reponse`                 | Touche pressée et réponse : `continue` ou `discontinue`                                                                   |
-| `tr_ms`                             | Temps de réponse depuis le début du flash (ms)                                                                            |
-| `images_flash`, `duree_flash_ms`    | Durée du flash en images d'écran, et durée **mesurée**                                                                    |
-| `duree_masque_ms`, `duree_image_ms` | Durée mesurée du masque ; durée d'une image d'écran                                                                       |
-| `correspondance`                    | Attribution des touches pour ce participant                                                                               |
-| `age`, `vision`                     | Réponses au questionnaire de la page de lancement                                                                         |
+### Pourcentage de réussite selon les conditions
 
-Le fichier `-info.txt` contient les paramètres de la session : fréquence de
-l'écran mesurée, taille de la fenêtre, durées du flash et du masque, graine de
-la session, durée de la session et résumé des réponses par condition.
+Il est également intéressant d'étudier les résultats en fonction de la taille du décalage des bords. À quel moment un décalage est assez grand pour être perçu ?
 
-Avant l'analyse, il est conseillé d'exclure :
+![Réponses correctes selon l'amplitude du décalage](figures/pct_correct_decalage.png)
 
-- les essais `entrainement` ;
-- les essais dont `duree_flash_ms` s'écarte nettement de 150 ms (ordinateur
-  surchargé, onglet passé en arrière-plan) ;
-- les réponses anticipées (`tr_ms` très court, par exemple < 150 ms) ;
-- les sessions `_incomplet`, et éventuellement `vision` = `autre`.
+_Réponses correctes selon l'amplitude du décalage des bords (0 px = bords alignés). En gris, chaque valeur exacte de décalage (taille proportionnelle au nombre d'essais) ; en bleu, les moyennes par classe de 5 px sur les sessions, avec leur intervalle de confiance à 95 %._
 
-## Remarques techniques
+Nous pouvons remarquer que les participants ne peuvent clairement identifier le décalage des bords lorqu'il est en dessous de 25 px environ : la figure apparaît comme unie.
 
-- **Durée du flash.** Le navigateur ne donne pas la fréquence de l'écran :
-  goxpyriment suppose 60 Hz. L'expérience mesure donc la durée réelle d'une
-  image au démarrage (médiane de 60 images), et convertit 150 ms en nombre
-  d'images à partir de cette mesure : 9 images à 60 Hz, 18 à 120 Hz. La durée
-  effective de chaque flash est enregistrée.
-- **Taille.** L'expérience est dessinée dans un espace de 1024 × 768 pixels.
-  Si la fenêtre est plus petite, l'ensemble est réduit sans déformation.
-  La taille physique des stimuli varie donc d'un écran à l'autre.
-- **Plein écran.** La page passe en plein écran au clic sur « Commencer
-  l'expérience » (les navigateurs ne l'accordent qu'à la suite d'un clic) et en
-  sort à l'écran de fin. Si le navigateur refuse, l'expérience se déroule dans
-  la fenêtre. En plein écran, le navigateur garde `Échap` pour lui : une
-  première pression quitte le plein écran, une seconde arrête l'expérience.
-- **Touches pressées trop tôt.** `Keyboard.Clear()` de goxpyriment ne vide pas
-  toujours la file d'événements de SDL3 : une touche pressée entre deux essais
-  pouvait être prise pour la réponse de l'essai suivant (temps de réponse
-  négatifs). `clearKeys` (dans `main.go`) le vide deux fois, et toute touche
-  antérieure au flash est ignorée. Le détail est en commentaire dans le code.
-- **Échec d'envoi.** La page fait 4 tentatives. Si toutes échouent, goxpyriment
-  fait télécharger les données au participant dans un `.zip`, et la page lui
-  demande de l'envoyer à `CONTACT`.
+Regardons maintenant le taux de réussite dans chacune des quatre conditions :
+
+![Réponses correctes par condition](figures/pct_correct.png)
+
+_Réponses correctes par condition (moyenne sur les 18 sessions retenues ± IC 95 %). Lignes : bords alignés / décalés ; colonnes : surface identique / différente._
+
+Les bords alignés sont très bien reconnus (environ 92 %), les bords décalés
+nettement moins (environ 69 %), ce qui rejoint l'observation précédente : une
+partie des décalages (les plus faibles) n'est pas perçue. En revanche, la texture ne change
+presque rien : 92,6 % contre 92,1 % pour les bords alignés, 69,1 % contre
+68,6 % pour les bords décalés. Mais les grands décalages sont vus quelle que
+soit la surface, ce qui peut masquer un effet de la texture. Si elle joue un
+rôle, ce devrait être dans les cas ambigus, quand le décalage est trop petit
+pour être vu clairement. Nous ne gardons donc, pour les bords décalés, que les
+essais avec un décalage de 10 à 20 px :
+
+![Réponses correctes, décalés limités à 10-20 px](figures/pct_correct_10-20px.png)
+
+_Réponses correctes par condition, en ne gardant pour les bords décalés que les décalages de 10 à 20 px (tous les essais à bords alignés sont conservés). Moyenne sur les sessions ± IC 95 %._
+
+Avec ces petits décalages, le taux de réussite tombe à environ 32 %, bien en
+dessous du hasard : les participants voient le plus souvent une forme
+continue alors que les bords sont décalés. La surface différente donne un
+léger avantage (33,2 % contre 31,4 %), dans le sens prédit par l'hypothèse,
+mais cet écart est très petit devant les intervalles de confiance (± 8 à 9
+points) et repose sur une centaine d'essais par case. Même là où elle aurait
+dû compter le plus, la différence de texture ne suffit donc pas à faire
+percevoir la discontinuité des bords.
+
+### Analyse statistique
+
+Les tests portent sur les 18 sessions retenues (1 719 essais). Pour chaque
+session, nous calculons la proportion de réponses « continue » dans chacune des
+quatre conditions. Chaque participant compte ainsi une fois par condition, quel
+que soit son nombre d'essais.
+
+Dans cette mesure, l'hypothèse prédit un **effet principal de la surface** : plus
+de réponses « continue » quand la texture est identique, que les bords soient
+alignés ou décalés. C'est équivalent à l'interaction attendue sur le taux de
+réussite. Une **interaction bords × surface** indiquerait en plus que l'effet de
+la texture dépend de l'alignement des bords.
+
+**ANOVA à mesures répétées 2 × 2** (bords × surface), sur la proportion de
+« continue » :
+
+| Effet           | F(1, 17) | p       | η² partiel |
+| --------------- | -------- | ------- | ---------- |
+| bords           | 226,0    | < 0,001 | 0,93       |
+| surface         | 0,00     | 0,99    | 0,00       |
+| bords × surface | 0,08     | 0,78    | 0,005      |
+
+L'effet des bords est, comme attendu, très importnat : les participants répondent « continue » dans
+92 % des essais à bords alignés, contre 31 % des essais à bords décalés. Il est
+présent dans chacune des 18 sessions. La surface n'a pas d'effet significatif (p > 0.05), ni seule ni en
+interaction avec les bords.
+
+**Contrastes appariés** (t de Student, correction de Holm). L'effet des bords
+est le même avec une surface identique (t(17) = 13,6, p < 0.001) et
+avec une surface différente (t(17) = 14,6, p < 0.001). À l'inverse,
+changer de texture déplace la proportion de « continue » de moins d'un point,
+avec des bords alignés (t(17) = 0,21, p = 0,84) comme avec des bords décalés
+(t(17) = −0,18, p = 0,86).
+
+**Petits décalages seulement.** La même ANOVA, refaite en ne gardant pour les
+bords décalés que les décalages de 10 à 20 px, ne montre toujours aucun effet de
+texture de la surface (F(1, 17) = 0,13, p = 0,72, η² partiel = 0,008) ni d'interaction
+(F(1, 17) = 0,04, p = 0,84).
+
+### Conclusion
+
+L'alignement des bords détermine presque à lui seul si les deux fragments sont
+vus comme une même forme. L'effet dépend surtout de l'amplitude du décalage :
+en dessous d'environ 25 px, les bords décalés sont le plus souvent vus comme
+continus. Les participants se trompent plus souvent que le hasard.
+
+La similarité de surface, elle, n'a aucun effet statistiquement significatif. Les participants ne
+répondent pas plus souvent « continue » quand les textures sont identiques, que
+les bords soient alignés ou décalés. C'est aussi vrai pour les petits décalages,
+où la texture aurait pu départager une figure ambiguë.
+
+Notre hypothèse n'est donc
+pas vérifiée dans ces conditions : avec un flash de 150 ms suivi d'un masque,
+l'interpolation des bords semble se faire sur la seule géométrie, sans que la
+texture la facilite ou la freine.
+
+Limites :
+
+- 18 participants seulement.
+- Une passation en ligne sur des écrans différents : la taille physique des
+  stimuli, la distance à l'écran et la fréquence d'affichage n'étaient pas
+  contrôlées.
+- 24 essais par condition, et seulement quelques essais par participant pour
+  les petits décalages, là où un effet de la texture était le plus attendu.
+- Deux textures seulement (rayures et points), peut-être trop peu distinctes
+  pour être traitées en 150 ms.

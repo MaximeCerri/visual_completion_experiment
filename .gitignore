@@ -11,3 +11,6 @@ goxpy_data/
 
 # Analyse : données, résultats et notebook (hors dépôt)
 analysis/
+
+# Aperçu local de la page des résultats (apercu_resultats.sh)
+_apercu/
