@@ -7,7 +7,28 @@ WebAssembly pour le navigateur).
 - Faire l'expérience : <https://maximecerri.github.io/visual_completion_experiment/>
 - Code : <https://github.com/MaximeCerri/visual_completion_experiment>
 
+## Sommaire
+
+- [L'expérience](#lexpérience)
+- [Résultats](#résultats)
+  - [Participants et exclusions](#participants-et-exclusions)
+  - [Pourcentage global de réussite](#pourcentage-global-de-réussite)
+  - [Pourcentage de réussite selon les conditions](#pourcentage-de-réussite-selon-les-conditions)
+  - [Analyse statistique](#analyse-statistique)
+  - [Conclusion](#conclusion)
+
 ## L'expérience
+
+Cette expérience part de l'article de Yin, Kellman et Shipley,
+_Surface completion complements boundary interpolation in the visual
+integration of partly occluded objects_ (Perception, 1997, 26, 1459-1479).
+Les auteurs y montrent qu'à côté de l'interpolation des bords, un second
+processus, la complétion de surface, relie les fragments de même couleur ou de
+même texture d'un objet partiellement occulté. Dans
+leur discussion, ils avancent que « _unity information from surface
+completion may override unity information from edge interpolation_ »
+(p. 1476) : l'information d'unité apportée par la surface pourrait l'emporter
+sur celle apportée par l'interpolation des bords. Notre expérience teste cette hypothèse.
 
 Deux fragments d'une forme dépassent de part et d'autre d'un rectangle bleu
 (l'occulteur). La figure est flashée environ 150 ms, puis masquée par un motif
@@ -35,7 +56,7 @@ Le test comporte 24 répétitions par condition (96 essais), précédé de
 
 Hypothèse : la similarité et la dissimilarité des caractéristiques de surface influencent l'intégration visuelle et en particulier l'interpolation des bords.
 
-Nous nous attendons à obtenir, si l'hypothèse est vérifiée, des taux d'erreurs significativements inférieurs pour les cas où le rapport des surfaces coïncident avec le décalage des bords : si les bords sont alignés, moins d'erreurs lorsque les caractéristiques de surface sont identiques de part et d'autres du rectangle bleu et si les bords sont décalés, moins d'erreurs lorsque les caractéristiques de surface diffèrent.
+Nous nous attendons à obtenir, si l'hypothèse est vérifiée, des taux d'erreurs significativement inférieurs pour les cas où le rapport des surfaces coïncident avec le décalage des bords : si les bords sont alignés, moins d'erreurs lorsque les caractéristiques de surface sont identiques de part et d'autres du rectangle bleu et si les bords sont décalés, moins d'erreurs lorsque les caractéristiques de surface diffèrent.
 
 ## Résultats
 
