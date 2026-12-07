@@ -22,7 +22,7 @@ WebAssembly pour le navigateur).
 Cette expérience part de l'article de Yin, Kellman et Shipley,
 _Surface completion complements boundary interpolation in the visual
 integration of partly occluded objects_ (Perception, 1997, 26, 1459-1479).
-Les auteurs y montrent qu'à côté de l'interpolation des bords, un second
+Les auteurs y montrent qu'en plus de l'interpolation des bords, un second
 processus, la complétion de surface, relie les fragments de même couleur ou de
 même texture d'un objet partiellement occulté. Dans
 leur discussion, ils avancent que « _unity information from surface
